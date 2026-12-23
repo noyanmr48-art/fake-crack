@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -18,7 +16,6 @@ import android.view.accessibility.AccessibilityEvent;
  */
 public class CrackService extends AccessibilityService {
     static CrackService instance;
-    private final Handler handler = new Handler(Looper.getMainLooper());
     private CrackView view;
 
     @Override
@@ -38,8 +35,7 @@ public class CrackService extends AccessibilityService {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
         if (Build.VERSION.SDK_INT >= 28) {
@@ -51,12 +47,9 @@ public class CrackService extends AccessibilityService {
         }
         view = new CrackView(this);
         wm.addView(view, p);
-        // Safety: remove it by itself 30 s after the screen is fully black.
-        handler.postDelayed(this::stop, 95_000);
     }
 
     void stop() {
-        handler.removeCallbacksAndMessages(null);
         if (view != null) {
             getSystemService(WindowManager.class).removeView(view);
             view = null;

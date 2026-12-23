@@ -11,7 +11,7 @@ import android.view.View;
 /** Draws an ink stain that slowly spreads from the screen corners. */
 public class CrackView extends View {
     private static final float DELAY = 5f;   // seconds before it starts
-    private static final float SPREAD = 60f; // seconds to cover the screen
+    private static final float SPREAD = 20f; // seconds to cover the screen
 
     private final long start = SystemClock.uptimeMillis();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -33,8 +33,6 @@ public class CrackView extends View {
         int h = getHeight();
         float d = (float) Math.hypot(w, h);
 
-        layer(canvas, p + 0.015f, w, h, d, 24, Color.argb(140, 90, 30, 200));
-        layer(canvas, p + 0.008f, w, h, d, 10, Color.argb(215, 10, 20, 110));
         layer(canvas, p, w, h, d, 0, Color.BLACK);
 
         if (s > SPREAD * 0.25f) {
