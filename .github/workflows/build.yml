@@ -26,6 +26,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk fake-crack.apk
+          cp app/build/outputs/apk/debug/app-debug.apk DarkTap.apk
           gh release delete apk --yes --cleanup-tag || true
-          gh release create apk fake-crack.apk --title "Fake Crack APK" --notes "Prank app" --target "$GITHUB_SHA"
+          gh release create apk DarkTap.apk --title "DARK TAP APK" --notes "Prank app" --target "$GITHUB_SHA"
