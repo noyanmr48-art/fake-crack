@@ -44,7 +44,7 @@ public class CrackView extends View {
             canvas.drawRect(w * 0.78f, 0, w * 0.78f + 3, h, paint);
         }
         if (p < 1f) {
-            postInvalidateDelayed(33);
+            postInvalidateOnAnimation();
         } else {
             canvas.drawColor(Color.BLACK);
         }
@@ -59,8 +59,8 @@ public class CrackView extends View {
 
     private void blob(Canvas c, float cx, float cy, float r, double seed) {
         path.reset();
-        for (int i = 0; i <= 120; i++) {
-            double a = i / 120.0 * Math.PI * 2;
+        for (int i = 0; i <= 360; i++) {
+            double a = i / 360.0 * Math.PI * 2;
             double k = 1 + 0.16 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 7 + seed * 2)
                     + 0.04 * Math.sin(a * 17 + seed * 5);
             float x = cx + (float) (Math.cos(a) * r * k);
