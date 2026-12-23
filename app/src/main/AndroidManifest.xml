@@ -7,6 +7,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".SpotActivity" android:exported="false"/>
         <service android:name=".CrackService" android:exported="true" android:label="Fake Crack"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
