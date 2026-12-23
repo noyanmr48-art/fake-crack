@@ -2,8 +2,6 @@ package com.noyan.fakecrack;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -23,27 +21,24 @@ public class MainActivity extends Activity {
         Button start = new Button(this);
         start.setText("START");
         start.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Allow \"Display over other apps\", then press START again",
+            if (CrackService.instance == null) {
+                Toast.makeText(this, "Turn ON \"Fake Crack\" in Accessibility, then press START",
                         Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                 return;
             }
-            startForegroundService(new Intent(this, OverlayService.class));
+            CrackService.instance.start();
             moveTaskToBack(true);
         });
 
         Button stop = new Button(this);
         stop.setText("STOP");
-        stop.setOnClickListener(v -> stopService(new Intent(this, OverlayService.class)));
+        stop.setOnClickListener(v -> {
+            if (CrackService.instance != null) CrackService.instance.stop();
+        });
 
         box.addView(start);
         box.addView(stop);
         setContentView(box);
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-        }
     }
 }
