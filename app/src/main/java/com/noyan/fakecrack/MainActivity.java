@@ -37,11 +37,6 @@ public class MainActivity extends Activity {
             if (CrackService.instance != null) CrackService.instance.stop();
         });
 
-        Button spot = new Button(this);
-        spot.setText("SET FINGERPRINT SPOT");
-        spot.setOnClickListener(v -> startActivity(new Intent(this, SpotActivity.class)));
-
-        box.addView(spot);
         box.addView(start);
         box.addView(stop);
         setContentView(box);
