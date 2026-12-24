@@ -10,28 +10,54 @@ import android.util.DisplayMetrics;
 import android.view.View;
 
 /**
- * Draws a black band from the top and another from the bottom, each growing to about
- * half an inch, with a jagged (not straight) inner edge, like a torn strip of paper.
+ * Draws an ink stain that spreads from the screen corners until the whole screen
+ * is black, except a strip left clear at the top (with a jagged, torn-paper edge
+ * so the cut looks natural) and a plain strip left clear at the bottom.
  */
 public class CrackView extends View {
-    private static final float DELAY = 5f;    // seconds before it starts
-    private static final float SPREAD = 20f;  // seconds to reach full height
+    private static final float DELAY = 5f;   // seconds before it starts
+    private static final float SPREAD = 20f; // seconds to cover the screen
 
     private final long start = SystemClock.uptimeMillis();
-    private final Paint paint = new Paint();
-    private final Path top = new Path();
-    private final Path bottom = new Path();
-    private final float maxBand; // half an inch, in pixels
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path blobPath = new Path();
+    private final Path topClear = new Path();
+    private final Path bottomClear = new Path();
+    private final float topBand;    // kept clear near the clock, jagged edge
+    private final float bottomBand; // kept clear near the bottom, straight edge
 
     public CrackView(Context context) {
         super(context);
-        paint.setColor(Color.BLACK);
         DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        maxBand = 0.5f * dm.ydpi;
+        topBand = 0.75f * dm.ydpi;
+        bottomBand = 0.5f * dm.ydpi;
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        topClear.reset();
+        topClear.moveTo(0, 0);
+        int steps = 48;
+        for (int i = 0; i <= steps; i++) {
+            float x = w * i / (float) steps;
+            double t = i / (float) steps * Math.PI * 2;
+            float jag = (float) (0.3 * Math.sin(t * 3 + 2.4)
+                    + 0.18 * Math.sin(t * 8 + 1.1)
+                    + 0.09 * Math.sin(t * 19 + 5.0));
+            topClear.lineTo(x, topBand * (1 + jag));
+        }
+        topClear.lineTo(w, 0);
+        topClear.close();
+
+        bottomClear.reset();
+        bottomClear.addRect(0, h - bottomBand, w, h, Path.Direction.CW);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        canvas.clipOutPath(topClear);
+        canvas.clipOutPath(bottomClear);
+
         float s = (getDrawingTime() - start) / 1000f - DELAY;
         if (s < 0) {
             postInvalidateDelayed((long) (-s * 1000));
@@ -39,33 +65,33 @@ public class CrackView extends View {
         }
         float p = (float) Math.pow(Math.min(s / SPREAD, 1f), 1.25);
         int w = getWidth();
-        float h = p * maxBand;
+        int h = getHeight();
+        float d = (float) Math.hypot(w, h);
 
-        jaggedBand(top, w, h, 0f, 1, 1.0);
-        jaggedBand(bottom, w, h, getHeight(), -1, 7.0);
-        canvas.drawPath(top, paint);
-        canvas.drawPath(bottom, paint);
-
-        if (p < 1f) {
-            postInvalidateOnAnimation();
+        if (p >= 1f) {
+            canvas.drawColor(Color.BLACK);
+            return;
         }
+        paint.setColor(Color.BLACK);
+        blob(canvas, 0, 0, p * d * 1.35f, 1.3);
+        if (p > 0.18f) blob(canvas, w, h * 0.62f, (p - 0.18f) * d * 0.75f, 4.1);
+        if (p > 0.4f) blob(canvas, w * 0.15f, h, (p - 0.4f) * d * 0.9f, 2.2);
+
+        postInvalidateOnAnimation();
     }
 
-    /** edgeY from top: the band fills [0,edgeY]; from bottom: fills [edgeY,height]. */
-    private void jaggedBand(Path path, int w, float h, float baseY, int dir, double seed) {
-        path.reset();
-        path.moveTo(0, baseY);
-        int steps = 48;
-        for (int i = 0; i <= steps; i++) {
-            float x = w * i / (float) steps;
-            double t = i / (float) steps * Math.PI * 2;
-            float jag = (float) (0.22 * Math.sin(t * 3 + seed)
-                    + 0.14 * Math.sin(t * 7 + seed * 2)
-                    + 0.08 * Math.sin(t * 17 + seed * 5));
-            float edgeY = baseY + dir * h * (1 + jag);
-            path.lineTo(x, edgeY);
+    private void blob(Canvas c, float cx, float cy, float r, double seed) {
+        blobPath.reset();
+        for (int i = 0; i <= 360; i++) {
+            double a = i / 360.0 * Math.PI * 2;
+            double k = 1 + 0.16 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 7 + seed * 2)
+                    + 0.04 * Math.sin(a * 17 + seed * 5);
+            float x = cx + (float) (Math.cos(a) * r * k);
+            float y = cy + (float) (Math.sin(a) * r * k);
+            if (i == 0) blobPath.moveTo(x, y);
+            else blobPath.lineTo(x, y);
         }
-        path.lineTo(w, baseY);
-        path.close();
+        blobPath.close();
+        c.drawPath(blobPath, paint);
     }
 }

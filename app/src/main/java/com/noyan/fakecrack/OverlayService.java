@@ -11,12 +11,14 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.WindowManager;
 
 public class OverlayService extends Service {
     private static final String STOP = "stop";
     private CrackView view;
+    private ControlDot dot;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -30,8 +32,8 @@ public class OverlayService extends Service {
             return START_NOT_STICKY;
         }
         showNotification();
-        removeView();
-        addView();
+        removeViews();
+        addViews();
         return START_NOT_STICKY;
     }
 
@@ -57,10 +59,11 @@ public class OverlayService extends Service {
     }
 
     @SuppressWarnings("deprecation")
-    private void addView() {
+    private void addViews() {
         WindowManager wm = getSystemService(WindowManager.class);
         Point size = new Point();
         wm.getDefaultDisplay().getRealSize(size);
+
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 size.x, size.y,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -79,18 +82,37 @@ public class OverlayService extends Service {
         }
         view = new CrackView(this);
         wm.addView(view, p);
+
+        // A small touchable control sits in the clear bottom strip: press and hold to stop.
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int dotSize = (int) (0.4f * dm.ydpi);
+        WindowManager.LayoutParams dp = new WindowManager.LayoutParams(
+                dotSize, dotSize,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT);
+        dp.gravity = Gravity.BOTTOM | Gravity.END;
+        dp.x = 24;
+        dp.y = 24;
+        dot = new ControlDot(this, this::stopSelf);
+        wm.addView(dot, dp);
     }
 
-    private void removeView() {
+    private void removeViews() {
+        WindowManager wm = getSystemService(WindowManager.class);
         if (view != null) {
-            getSystemService(WindowManager.class).removeView(view);
+            wm.removeView(view);
             view = null;
+        }
+        if (dot != null) {
+            wm.removeView(dot);
+            dot = null;
         }
     }
 
     @Override
     public void onDestroy() {
-        removeView();
+        removeViews();
         super.onDestroy();
     }
 }
